@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>手机收信录屏样机 · Winter Atelier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Serif SC", sans-serif;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(255, 252, 246, 0.9), transparent 55%),
+        radial-gradient(circle at 80% 82%, rgba(214, 194, 165, 0.35), transparent 55%),
+        #efe8dc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    /* 顶部极简隐藏式控制条（鼠标移到屏幕最顶部才浮现，录屏时完全看不见） */
+    .studio-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: rgba(250, 246, 238, 0.94);
+      border-bottom: 1px solid rgba(68, 52, 34, 0.12);
+      backdrop-filter: blur(12px);
+      transform: translateY(-92%);
+      opacity: 0.05;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .studio-bar:hover,
+    .studio-bar:focus-within {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .studio-bar input {
+      width: min(460px, 56vw);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(68, 52, 34, 0.2);
+      background: #fffdf9;
+      font-size: 12px;
+      color: #2b221c;
+      user-select: text;
+    }
+    .studio-bar button {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(166, 124, 60, 0.45);
+      background: #fffdf9;
+      color: #2b221c;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .studio-bar button.primary {
+      background: #2b221c;
+      color: #f8f2e8;
+      border-color: #2b221c;
+    }
+
+    /* 实体感磨砂钛金属 iPhone 样机外壳（高度驱动宽度，严格保持修长 9:19.5 标准比例） */
+    .phone-frame {
+      position: relative;
+      height: min(668px, 92vh);
+      width: auto;
+      aspect-ratio: 390 / 812;
+      padding: 10px;
+      border-radius: 46px;
+      background: linear-gradient(145deg, #3c3834 0%, #221f1d 48%, #34302c 100%);
+      box-shadow:
+        0 34px 80px rgba(42, 30, 18, 0.34),
+        0 8px 22px rgba(42, 30, 18, 0.18),
+        inset 0 0 0 2px rgba(255, 250, 240, 0.22),
+        inset 0 0 0 4px rgba(18, 16, 14, 0.85);
+    }
+
+    .phone-screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 37px;
+      overflow: hidden;
+      background: #ededed;
+    }
+
+    /* 灵动岛与顶部状态栏 */
+    .phone-status-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 38px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 20px 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1c1c1e;
+      pointer-events: none;
+    }
+    .dynamic-island {
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 88px;
+      height: 23px;
+      border-radius: 18px;
+      background: #0d0d0f;
+      z-index: 35;
+      pointer-events: none;
+    }
+    .home-indicator {
+      position: absolute;
+      bottom: 7px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 106px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(28, 28, 30, 0.35);
+      z-index: 35;
+      pointer-events: none;
+    }
+
+    /* 模拟聊天收信界面 */
+    .chat-view {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #ededed;
+      display: flex;
+      flex-direction: column;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      z-index: 10;
+    }
+    .chat-view.hidden {
+      opacity: 0;
+      transform: scale(0.96);
+      pointer-events: none;
+    }
+    .chat-header {
+      padding: 42px 14px 10px;
+      background: #ededed;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: #191919;
+    }
+    .chat-body {
+      flex: 1;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chat-time {
+      align-self: center;
+      font-size: 11px;
+      color: #9b9b9b;
+    }
+    .chat-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .chat-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #9a3438, #6b1d22);
+      color: #f8e6c4;
+      display: grid;
+      place-items: center;
+      font-family: "Noto Serif SC", serif;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .chat-bubble {
+      background: #ffffff;
+      color: #191919;
+      padding: 9px 11px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      max-width: 215px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    /* 可点击的专属贺卡分享卡片 */
+    .share-link-card {
+      width: 214px;
+      background: #ffffff;
+      border-radius: 9px;
+      padding: 10px 11px 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      cursor: pointer;
+      border: none;
+      text-align: left;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .share-link-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+    }
+    .share-link-card:active {
+      transform: scale(0.98);
+    }
+    .slc-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1c1c1e;
+      margin-bottom: 6px;
+      line-height: 1.35;
+    }
+    .slc-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .slc-desc {
+      font-size: 11px;
+      color: #888;
+      line-height: 1.4;
+    }
+    .slc-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 5px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .slc-foot {
+      padding-top: 6px;
+      font-size: 10.5px;
+      color: #9a9a9a;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .chat-input-bar {
+      padding: 10px 14px 28px;
+      background: #f7f7f7;
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .chat-fake-input {
+      flex: 1;
+      height: 34px;
+      border-radius: 6px;
+      background: #ffffff;
+    }
+
+    /* 真实贺卡 iframe（点开链接后在手机屏内平滑展开） */
+    .card-frame-wrap {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      background: #f5efe3;
+      transform: translateX(100%);
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card-frame-wrap.open {
+      transform: translateX(0);
+    }
+    .card-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      padding-top: 34px;
+      background: #f5efe3;
+    }
+  </style>
+</head>
+<body>
+  <!-- 鼠标移到屏幕最顶边即可浮出：粘贴你刚复制的 ?card=... 分享链接，或一键重置回聊天页 -->
+  <div class="studio-bar">
+    <input id="inp-share-url" type="text" placeholder="粘贴刚复制的专属分享链接（留空则使用默认演示圣诞来信）" />
+    <button id="btn-apply-url" class="primary">载入链接</button>
+    <button id="btn-reset-chat">回到聊天界面</button>
+  </div>
+
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <div class="dynamic-island"></div>
+      <div class="phone-status-bar">
+        <span>21:30</span>
+        <span>5G · 98%</span>
+      </div>
+
+      <!-- 阶段 1：好友聊天窗口 -->
+      <div class="chat-view" id="chat-view">
+        <div class="chat-header">
+          <span>‹</span>
+          <span id="chat-sender-title">小鹿</span>
+          <span>···</span>
+        </div>
+        <div class="chat-body">
+          <span class="chat-time">晚上 21:29</span>
+          <div class="chat-row">
+            <div class="chat-avatar">鹿</div>
+            <div class="chat-bubble">圣诞快乐！给你寄了一封我自己做的小卡片，点开看看 🎄</div>
+          </div>
+          <div class="chat-row">
+            <div class="chat-avatar">鹿</div>
+            <button class="share-link-card" id="btn-open-link-card" type="button">
+              <div class="slc-title">你收到了一封冬日火漆来信 ✉</div>
+              <div class="slc-body">
+                <div class="slc-desc">轻触火漆印章拆封，翻开查看手写祝福与拍立得照片</div>
+                <img class="slc-thumb" src="assets/cards/card-01.jpg" alt="贺卡封面" />
+              </div>
+              <div class="slc-foot">✦ Winter Atelier · 点击拆信</div>
+            </button>
+          </div>
+        </div>
+        <div class="chat-input-bar">
+          <div class="chat-fake-input"></div>
+        </div>
+      </div>
+
+      <!-- 阶段 2：手机内直接打开收信人纯净拆信页面 -->
+      <div class="card-frame-wrap" id="card-frame-wrap">
+        <iframe id="card-iframe" class="card-iframe" title="收信人视图"></iframe>
+      </div>
+
+      <div class="home-indicator"></div>
+    </div>
+  </div>
+
+  <script>
+    const inpUrl = document.getElementById("inp-share-url");
+    const btnApply = document.getElementById("btn-apply-url");
+    const btnReset = document.getElementById("btn-reset-chat");
+    const btnOpenCard = document.getElementById("btn-open-link-card");
+    const chatView = document.getElementById("chat-view");
+    const frameWrap = document.getElementById("card-frame-wrap");
+    const iframe = document.getElementById("card-iframe");
+
+    function buildDefaultDemoUrl() {
+      const payload = {
+        i: 0,
+        seal: "rose",
+        wax: "crimson",
+        paper: "xmas-lights-bright",
+        stk: [
+          ["xmas-fawn", 0, 165, 118, 0.92, -0.05],
+          ["xmas-bells", 0, 548, 956, 0.9, 0.08],
+          ["xmas-cocoa", 1, 150, 912, 0.88, -0.06]
+        ],
+        sc: 1,
+        to: "最想见到的你",
+        from: "小鹿",
+        body: "雪花落下的声音很轻，\n但想念你的心情很重。\n愿这个圣诞夜的每一盏烛火与星光，\n都恰好照亮你奔赴热爱的路。",
+        date: "DEC 25, 2026",
+        caption: "Christmas Eve · 2026",
+        secret: "“其实今年所有的愿望，都和你有关。”"
+      };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      return `index.html?card=${encodeURIComponent(encoded)}`;
+    }
+
+    let targetUrl = buildDefaultDemoUrl();
+
+    btnApply.addEventListener("click", () => {
+      const val = inpUrl.value.trim();
+      targetUrl = val || buildDefaultDemoUrl();
+      frameWrap.classList.remove("open");
+      chatView.classList.remove("hidden");
+      iframe.src = "about:blank";
+    });
+
+    btnReset.addEventListener("click", () => {
+      frameWrap.classList.remove("open");
+      chatView.classList.remove("hidden");
+      setTimeout(() => { iframe.src = "about:blank"; }, 350);
+    });
+
+    btnOpenCard.addEventListener("click", () => {
+      iframe.src = targetUrl;
+      chatView.classList.add("hidden");
+      frameWrap.classList.add("open");
+    });
+  </script>
+</body>
+</html>

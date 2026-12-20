@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Winter Atelier · 冬日手工纸艺 3D 贺卡馆</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-theme="crimson">
+  <!-- 仅在拆信/翻页时克制触发的氛围粒子画布 -->
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- 顶部极简美术馆导航栏 -->
+  <header class="top-bar">
+    <div class="brand" id="brand-home">
+      <span class="brand-mark">✦</span>
+      <div class="brand-text">
+        <span class="brand-title">Winter Atelier</span>
+        <span class="brand-sub">冬日限定 · 手工纸艺立体信笺</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-open-atelier" class="ivory-pill" title="自定义印章、卡纸材质与署名">
+        <span class="btn-icon">✦</span>
+        <span class="btn-label">纸艺工坊</span>
+      </button>
+      <button id="btn-gesture" class="ivory-pill" title="开启隔空手势控制">
+        <span class="btn-icon">🖐️</span>
+        <span class="btn-label">隔空手势</span>
+        <span class="status-dot"></span>
+      </button>
+      <button id="btn-music" class="ivory-pill" title="背景八音盒音乐">
+        <span class="btn-icon">♪</span>
+        <span class="btn-label">八音盒</span>
+      </button>
+      <button id="btn-view-mode" class="ivory-pill hidden" title="返回展台">
+        <span class="btn-icon">←</span>
+        <span class="btn-label">返回展台</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主舞台区域 -->
+  <main id="main-stage">
+    <!-- 视图 1：方案 2 — 3D 弧形唱片架 + 一键美术馆全览网格 -->
+    <section id="gallery-view" class="gallery-view">
+      <div class="gallery-header">
+        <p class="gallery-kicker">EDITION ATELIER · 2026 — 2027</p>
+        <h1 class="gallery-title">把心意折进纸里，寄给想见的人</h1>
+      </div>
+
+      <!-- 模式 A：实体厚纸 3D 陈列展架（100% 不透明厚卡 + 黄铜胡桃木展台细轨） -->
+      <div class="shelf-showcase" id="shelf-showcase">
+        <div class="fan-stage" id="fan-stage"></div>
+        <div class="atelier-shelf-rail" aria-hidden="true">
+          <div class="shelf-brass-edge"></div>
+          <div class="shelf-wood-ledge"></div>
+          <div class="shelf-floor-shadow"></div>
+        </div>
+      </div>
+
+      <!-- 模式 B：美术馆全览网格（一眼俯瞰全部艺术贺卡） -->
+      <div class="grid-stage hidden" id="grid-stage"></div>
+
+      <!-- 克制的画廊展签 + 视图切换 -->
+      <div class="gallery-placard" id="gallery-placard">
+        <div class="placard-nav">
+          <button id="btn-prev-card" class="hairline-arrow" aria-label="上一张">‹</button>
+          <div class="placard-info">
+            <span class="placard-name" id="placard-name">01 · 红酒棉纸 · 圣诞夜松</span>
+            <span class="placard-paper" id="placard-paper">350g 酒红手工棉纸 · 24K 局部烫金</span>
+          </div>
+          <button id="btn-next-card" class="hairline-arrow" aria-label="下一张">›</button>
+        </div>
+        <div class="placard-links">
+          <button id="btn-open-selected" class="open-letter-link">点击贺卡拆封来信 →</button>
+          <span class="ink-sep">·</span>
+          <button id="btn-toggle-layout" class="open-letter-link subtle-link">⊞ 一览全部</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视图 2：单卡沉浸拆封舞台（真实材质火漆信封 -> WebGL 局部烫金 3D 贺卡） -->
+    <section id="focus-view" class="focus-view hidden">
+      <!-- 阶段 A：真实纸质/皮质/羊皮火漆信封 -->
+      <div id="envelope-stage" class="envelope-stage">
+        <div id="recipient-arrival-banner" class="recipient-arrival-banner hidden">
+          <span class="arrival-kicker">✦ 专属来信 · SPECIAL DELIVERY ✦</span>
+          <h2 class="arrival-title">你收到了一封来自 <span id="arrival-sender-name">远方</span> 的信</h2>
+        </div>
+        <div class="envelope-wrapper">
+          <div class="envelope-body env-burgundy-leather" id="envelope-body">
+            <div class="envelope-material-grain"></div>
+            <div class="envelope-inner-liner"></div>
+            <div class="envelope-inner-card-peek" id="envelope-peek">
+              <img id="envelope-peek-img" alt="贺卡预览" />
+            </div>
+            <div class="envelope-flap-left"></div>
+            <div class="envelope-flap-right"></div>
+            <div class="envelope-flap-bottom"></div>
+            <div class="envelope-flap-top"></div>
+
+            <!-- 3D 雕塑立体火漆印章（feSpecularLighting 真实蜡面高光 + 10 款精雕浮雕） -->
+            <button class="wax-seal-btn" id="wax-seal-btn" aria-label="拆开火漆">
+              <div class="wax-seal-mount" id="wax-seal-mount"></div>
+            </button>
+
+            <div class="envelope-address">
+              <span class="env-to-label">FOR</span>
+              <span class="env-to-name" id="env-to-name">最想见到的你</span>
+            </div>
+            <!-- 信封右下角专属署名（点击可直接修改写自己的名字） -->
+            <button class="envelope-signature-btn" id="env-from-btn" title="点击修改你的专属署名">
+              <span class="env-from-label">FROM</span>
+              <span class="env-from-name" id="env-from-name">永远偏爱你的我</span>
+            </button>
+          </div>
+          <p class="stage-prompt" id="stage-prompt">轻触火漆印章 · 或隔空张开手掌拆信</p>
+        </div>
+      </div>
+
+      <!-- 阶段 B：大画幅真实卷角翻页舞台（纯净桌面） -->
+      <div id="card-stage" class="card-stage hidden">
+        <div class="curl-book-stage" id="curl-book-stage">
+          <canvas id="curl-book-canvas"></canvas>
+          <!-- 选中贴纸时的悬浮微控条（原生 DOM 按钮，零误触、一击即生效） -->
+          <div id="sticker-toolbar" class="sticker-toolbar hidden" role="toolbar" aria-label="贴纸调整">
+            <button type="button" data-act="rot-l" title="向左旋转">↺</button>
+            <button type="button" data-act="rot-r" title="向右旋转">↻</button>
+            <button type="button" data-act="scale-d" title="缩小">−</button>
+            <button type="button" data-act="scale-u" title="放大">+</button>
+            <span class="st-tb-sep"></span>
+            <button type="button" data-act="del" class="danger" title="删除贴纸">✕</button>
+          </div>
+        </div>
+
+        <!-- 隐藏告白金箔刮刮乐（置于卡片正下方居中，且自动留足间距绝不遮挡底部栏） -->
+        <div class="scratch-card-box hidden" id="scratch-card-box">
+          <div class="scratch-secret-text" id="scratch-secret-text">
+            “其实今年所有的愿望，都和你有关。”
+          </div>
+          <canvas id="scratch-canvas" width="268" height="46"></canvas>
+        </div>
+
+        <!-- 极简手写感轻提示 + 细下划线文字链 -->
+        <div class="minimal-card-footer">
+          <p class="whisper-hint" id="whisper-hint">轻拖右下角纸页翻开 · 点击内页拍立得可当场胶片现拍</p>
+          <div class="ink-links-row">
+            <button id="btn-toggle-open" class="ink-link primary-link">翻开内页</button>
+            <span class="ink-sep">·</span>
+            <button id="btn-toggle-flip" class="ink-link">查看背面</button>
+            <span class="ink-sep">·</span>
+            <button id="btn-replay-env" class="ink-link">重拆火漆</button>
+            <span class="ink-sep">·</span>
+            <button id="btn-trigger-fx" class="ink-link">飘雪 / 烟花</button>
+            <span class="ink-sep hidden" id="reply-sep">·</span>
+            <button id="btn-reply-letter" class="ink-link reply-link hidden">✎ 我也写一封回信</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部极简悬浮胶囊切换栏 -->
+  <nav class="bottom-dock" id="bottom-dock">
+    <div class="dock-thumbs" id="dock-thumbs"></div>
+    <div class="dock-divider"></div>
+    <button id="btn-customize" class="dock-create-btn">
+      <span>✎</span>
+      <span>制作贺卡</span>
+    </button>
+  </nav>
+
+  <!-- 胶片柔焦拍立得暗房弹窗 -->
+  <div id="camera-modal" class="modal-overlay hidden">
+    <div class="modal-card camera-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>胶片柔焦拍立得</h3>
+          <p class="modal-sub">模拟老镜头柔焦晕染、有机胶片颗粒与暖调漏光，拍完缓慢显影</p>
+        </div>
+        <button class="modal-close" id="close-camera-modal">✕</button>
+      </div>
+
+      <div class="camera-viewport-wrap">
+        <video id="camera-video" autoplay playsinline muted class="hidden"></video>
+        <canvas id="camera-preview-canvas" width="480" height="480"></canvas>
+        <div class="camera-flash-overlay" id="camera-flash"></div>
+        <div class="camera-error-box hidden" id="camera-error-box">
+          <p>无法调起摄像头（请确认通过 localhost 或 HTTPS 访问并允许摄像头权限）</p>
+          <label for="input-upload-photo" class="stationery-btn">改用本地照片（同样套用胶片柔焦）</label>
+        </div>
+      </div>
+
+      <div class="film-presets" id="film-presets">
+        <button class="preset-chip active" data-filter="warm-film">暖冬胶片</button>
+        <button class="preset-chip" data-filter="dreamy-haze">柔焦梦境</button>
+        <button class="preset-chip" data-filter="retro-ccd">蓝调夜色</button>
+        <button class="preset-chip" data-filter="vintage-bw">复古银盐黑白</button>
+      </div>
+
+      <div class="camera-controls-row">
+        <div class="blur-slider-wrap">
+          <label for="haze-slider">朦胧柔焦</label>
+          <input type="range" id="haze-slider" min="0" max="100" value="58" />
+        </div>
+        <button id="btn-shutter" class="shutter-btn" aria-label="拍摄">
+          <span class="shutter-inner"></span>
+        </button>
+        <div class="camera-right-actions">
+          <button id="btn-switch-cam" class="stationery-btn">翻转镜头</button>
+          <label for="input-upload-photo" class="stationery-btn">相册上传</label>
+          <input type="file" id="input-upload-photo" accept="image/*" hidden />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自定义封面 2:3 固定比例交互裁剪弹窗 -->
+  <div id="cover-crop-modal" class="modal-overlay hidden">
+    <div class="modal-card cover-crop-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>自定义贺卡封面</h3>
+          <p class="modal-sub">固定 2:3 卡片比例 · 拖动画面调整位置，滑动下方缩放大小</p>
+        </div>
+        <button class="modal-close" id="close-cover-crop-modal">✕</button>
+      </div>
+
+      <div class="cover-crop-viewport">
+        <canvas id="cover-crop-canvas" width="520" height="780"></canvas>
+      </div>
+
+      <div class="cover-crop-controls">
+        <div class="blur-slider-wrap">
+          <label for="cover-zoom-slider">缩放比例 <span id="cover-zoom-val">100%</span></label>
+          <input type="range" id="cover-zoom-slider" min="100" max="300" value="100" />
+        </div>
+        <div class="cover-crop-actions">
+          <button type="button" id="btn-cover-center" class="stationery-btn">居中重置</button>
+          <button type="button" id="btn-cover-apply" class="ctrl-btn primary cover-apply-btn">应用为贺卡封面</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 可呼出的「侧边纸艺工坊抽屉」（10款世界经典火漆印章 + 8种手工卡纸材质 + 右下角专属署名实时定制） -->
+  <aside id="atelier-drawer" class="atelier-drawer hidden" aria-label="纸艺工坊定制面板">
+    <div class="drawer-header">
+      <div>
+        <h3>✦ 纸艺工坊</h3>
+      </div>
+      <button class="modal-close" id="close-custom-modal">✕</button>
+    </div>
+
+    <div class="drawer-scroll-body">
+      <!-- 区块 1：火漆印章与蜡色 -->
+      <section class="drawer-section">
+        <div class="section-head">
+          <h4>01 · 火漆印章</h4>
+        </div>
+        <div class="seal-grid" id="seal-grid"></div>
+
+        <div class="wax-color-row" id="wax-color-row"></div>
+      </section>
+
+      <!-- 区块 2：信笺花纹与自由拼贴手账贴纸 -->
+      <section class="drawer-section">
+        <div class="section-head">
+          <h4>02 · 信笺花纹</h4>
+        </div>
+        <div class="paper-grid" id="paper-grid"></div>
+
+        <div class="atelier-sub-block">
+          <div class="sticker-head-row">
+            <span class="atelier-sub-label">手账贴纸 · 点选贴入可拖动</span>
+            <div class="sticker-head-actions">
+              <label for="input-upload-sticker" class="upload-sticker-btn" title="上传自己的图片作为贴纸">+ 上传贴纸</label>
+              <input type="file" id="input-upload-sticker" accept="image/*" hidden />
+              <button id="btn-clear-stickers" class="clear-stickers-btn hidden" type="button">清空贴纸</button>
+            </div>
+          </div>
+          <div class="chip-select-row" id="sticker-cat-row"></div>
+          <div class="sticker-tray-grid" id="sticker-row"></div>
+        </div>
+      </section>
+
+      <!-- 区块 3：信笺内容与署名 -->
+      <section class="drawer-section">
+        <div class="section-head">
+          <h4>03 · 信笺与署名</h4>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="inp-theme">封面画作款式</label>
+            <select id="inp-theme">
+              <option value="0">01 · 红酒棉纸 · 圣诞夜松</option>
+              <option value="1">02 · 云端邮差 · 送信小兔</option>
+              <option value="2">03 · 莓果茶会 · 烛光小猫蛋糕</option>
+              <option value="3">04 · 黑曜亚麻 · 2027 烟火</option>
+              <option value="4">05 · 复古羊皮 · 冬日情书（含金箔刮刮乐）</option>
+            </select>
+            <div class="cover-upload-row">
+              <label for="input-upload-cover" class="stationery-btn cover-upload-btn">上传自定义封面 (2:3)</label>
+              <input type="file" id="input-upload-cover" accept="image/*" hidden />
+              <button type="button" id="btn-reset-cover" class="stationery-btn hidden">恢复原封面</button>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="inp-to">收件人</label>
+              <input type="text" id="inp-to" placeholder="例如：小鹿 / 最想见的你" maxlength="20" />
+            </div>
+            <div class="form-group">
+              <label for="inp-from">我的署名</label>
+              <input type="text" id="inp-from" placeholder="写下你的名字" maxlength="24" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="inp-body">手写祝福正文</label>
+            <textarea id="inp-body" rows="4" placeholder="写下想对 TA 说的话..."></textarea>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="inp-date">日期印记</label>
+              <input type="text" id="inp-date" placeholder="DEC 25, 2026" maxlength="18" />
+            </div>
+            <div class="form-group">
+              <label for="inp-caption">拍立得配文</label>
+              <input type="text" id="inp-caption" placeholder="Winter Memory · 2026" maxlength="28" />
+            </div>
+          </div>
+          <div class="scratch-toggle-box">
+            <label class="toggle-row" for="chk-enable-scratch">
+              <span class="toggle-title">✨ 附带金箔刮刮乐隐藏惊喜</span>
+              <span class="atelier-switch">
+                <input type="checkbox" id="chk-enable-scratch" />
+                <span class="switch-slider"></span>
+              </span>
+            </label>
+            <div class="form-group" id="secret-input-wrap">
+              <input type="text" id="inp-secret" placeholder="写一句刮开金箔才能看见的悄悄话…" maxlength="36" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="drawer-footer">
+      <button id="btn-copy-link" class="ctrl-btn primary">🔗 复制专属分享链接</button>
+      <p class="share-tip" id="share-tip"></p>
+      <p class="expiry-notice">ⓘ 自传图片（封面 / 拍立得 / 贴纸）链接有效期 30 天，到期自动清理以保护隐私</p>
+    </div>
+  </aside>
+
+  <!-- 隔空手势交互教程弹窗 -->
+  <div id="gesture-guide-modal" class="modal-overlay hidden">
+    <div class="modal-card gesture-guide-card">
+      <div class="modal-header">
+        <div>
+          <h3>🖐️ 隔空手势控制指南</h3>
+          <p class="modal-sub">无需触碰屏幕，面对摄像头 40~70cm，像施展魔法一样赏卡拆信</p>
+        </div>
+        <button class="modal-close" id="close-gesture-guide">✕</button>
+      </div>
+
+      <div class="gesture-steps-grid">
+        <div class="gesture-step-item">
+          <div class="g-icon">🖐️</div>
+          <div class="g-text">
+            <strong>1. 缓慢移动手掌</strong>
+            <span>隔空带动贺卡 3D 倾斜，让 24K 局部烫金随你的手势流动反光</span>
+          </div>
+        </div>
+        <div class="gesture-step-item">
+          <div class="g-icon">👋</div>
+          <div class="g-text">
+            <strong>2. 左右快速挥手</strong>
+            <span>隔空切换上一张 / 下一张贺卡（每次挥手间隔约 1 秒）</span>
+          </div>
+        </div>
+        <div class="gesture-step-item">
+          <div class="g-icon">🙌</div>
+          <div class="g-text">
+            <strong>3. 张开五指停留 1 秒（或向上抬手）</strong>
+            <span>隔空选中贺卡、拆开火漆信封，或翻开 / 合上信笺内页</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="gesture-tip-note">💡 提示：光线明亮、手掌完整入镜时识别最丝滑；右侧小窗会实时显示金色追踪轨迹，随时可点小窗里的「?」重看本教程。</p>
+
+      <div class="custom-actions">
+        <button id="btn-start-gesture-now" class="ctrl-btn primary">开启摄像头 · 开始隔空体验</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 极简隔空手势监控窗 -->
+  <div id="gesture-hud" class="gesture-hud hidden">
+    <div class="gesture-hud-header">
+      <span id="gesture-engine-badge">隔空手势追踪中</span>
+      <div class="hud-actions">
+        <button id="btn-open-gesture-guide" class="hud-help" title="查看手势教程">?</button>
+        <button id="btn-close-gesture" class="hud-close" title="关闭手势">✕</button>
+      </div>
+    </div>
+    <div class="gesture-canvas-box">
+      <video id="gesture-video" autoplay playsinline muted class="hidden"></video>
+      <canvas id="gesture-canvas" width="210" height="140"></canvas>
+    </div>
+    <div class="gesture-status-text" id="gesture-status-text">挥手切卡 · 移手赏金光 · 张掌拆封/翻页</div>
+  </div>
+
+  <!-- 隔空手势实时识别反馈胶囊 -->
+  <div id="gesture-live-pill" class="gesture-live-pill hidden"></div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

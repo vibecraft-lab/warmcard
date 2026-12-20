@@ -1,0 +1,6 @@
+.DS_Store
+Thumbs.db
+.netlify/
+*.mp4
+*.srt
+启动本地预览.bat
